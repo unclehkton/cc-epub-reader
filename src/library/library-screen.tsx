@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import type {
   BookMeta,
+  BookReadOptions,
   LibraryBook,
   StoredBook,
   StoredProgress,
@@ -15,6 +16,7 @@ import { LicenseNotice } from "../ui/license-notice";
 import { t } from "../ui/strings";
 import { BookRow } from "./book-row";
 import { DeleteDialog } from "./delete-dialog";
+import { exportEpubMarkdown } from "./epub-markdown";
 import { isImportError } from "./import-errors";
 import { StorageNotice } from "./storage-notice";
 import {
@@ -35,6 +37,7 @@ export interface BookSelection {
 /** Minimal repository surface used by the reading-list UI. */
 export interface LibraryRepository {
   listBooks(): Promise<LibraryBook[]>;
+  getBook(id: string, options?: BookReadOptions): Promise<StoredBook | undefined>;
   importBook(input: ValidatedImport): Promise<StoredBook>;
   deleteBook(id: string): Promise<void>;
 }
@@ -78,6 +81,7 @@ export function LibraryScreen({
   const [books, setBooks] = useState<LibraryBook[]>([]);
   const [loading, setLoading] = useState(true);
   const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(
     null,
@@ -193,6 +197,39 @@ export function LibraryScreen({
     }
   };
 
+  const handleExport = async (id: string) => {
+    if (exporting) return;
+    setExporting(true);
+    setErrorMessage(null);
+    try {
+      const book = await repository.getBook(id, { markOpened: false });
+      if (!book) throw new Error("Book unavailable for export");
+      const bytes = book.epubBytes ?? (await book.epub.arrayBuffer());
+      const markdown = await exportEpubMarkdown(bytes);
+      if (!markdown) {
+        setErrorMessage(t(uiLanguage, "exportMarkdownEmpty"));
+        return;
+      }
+
+      const url = URL.createObjectURL(markdown);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${book.fileName.replace(/\.epub$/i, "") || book.title}.md`;
+      try {
+        document.body.append(link);
+        link.click();
+      } finally {
+        link.remove();
+        // Give browsers time to hand the object URL to the download manager.
+        window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      }
+    } catch {
+      setErrorMessage(t(uiLanguage, "exportMarkdownError"));
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const handleConfirmDelete = async () => {
     if (!pendingDelete) {
       return;
@@ -264,12 +301,18 @@ export function LibraryScreen({
           {errorMessage}
         </p>
       ) : null}
+      {exporting ? <p role="status">{t(uiLanguage, "exportingMarkdown")}</p> : null}
 
       <ul class="book-list" aria-label={uiLanguage === "zh-Hans" ? "书单" : "書單"}>
         {books.map((entry) => (
           <BookRow
             key={entry.book.id}
             entry={entry}
+            uiLanguage={uiLanguage}
+            exporting={exporting}
+            onExport={() => {
+              void handleExport(entry.book.id);
+            }}
             onOpen={() => {
               const selection: BookSelection = { book: entry.book };
               if (entry.progress) {

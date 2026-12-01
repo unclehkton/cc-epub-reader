@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
 import "./app.css";
 import type {
+  BookReadOptions,
   LibraryBook,
   StoredBook,
   StoredProgress,
@@ -100,10 +101,13 @@ class SessionOnlyRepository implements LibraryRepository {
     this.progress.delete(id);
   }
 
-  async getBook(id: string): Promise<StoredBook | undefined> {
+  async getBook(
+    id: string,
+    { markOpened = true }: BookReadOptions = {},
+  ): Promise<StoredBook | undefined> {
     const book = this.books.get(id);
     if (!book) return undefined;
-    book.lastOpenedAt = Date.now();
+    if (markOpened) book.lastOpenedAt = Date.now();
     return book;
   }
 
@@ -331,12 +335,12 @@ class ResilientLibraryRepository implements LibraryRepository {
     return this.active().deleteBook(id);
   }
 
-  async getBook(id: string): Promise<StoredBook | undefined> {
+  async getBook(id: string, options?: BookReadOptions): Promise<StoredBook | undefined> {
     // Prefer active store; if durable miss after a switch, also check session.
-    const primary = await this.active().getBook(id);
+    const primary = await this.active().getBook(id, options);
     if (primary) return primary;
     if (this.mode === "session") return undefined;
-    return this.session.getBook(id);
+    return this.session.getBook(id, options);
   }
 
   async saveProgress(progress: StoredProgress): Promise<void> {

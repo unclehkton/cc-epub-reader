@@ -136,6 +136,16 @@ describe("BookRepository", () => {
     expect(listed[0]?.book.lastOpenedAt).toEqual(expect.any(Number));
   });
 
+  it("can read the EPUB payload without marking the book as opened", async () => {
+    const imported = await repository.importBook(makeImport({ title: "Export book" }));
+
+    const book = await repository.getBook(imported.id, { markOpened: false });
+
+    expect(book?.epub.size).toBeGreaterThan(0);
+    expect(book?.lastOpenedAt).toBeUndefined();
+    expect((await repository.listBooks())[0]?.book.lastOpenedAt).toBeUndefined();
+  });
+
   it("stores progress per book without cross-contamination", async () => {
     const alpha = await repository.importBook(
       makeImport({ title: "Alpha", fileName: "alpha.epub" }),

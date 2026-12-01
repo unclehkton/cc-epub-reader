@@ -27,7 +27,11 @@ function makeStoredBook(
 }
 
 class FakeRepository implements LibraryRepository {
-  books: LibraryBook[] = [];
+  books: Array<LibraryBook & { book: StoredBook }> = [];
+
+  async getBook(id: string): Promise<StoredBook | undefined> {
+    return this.books.find(({ book }) => book.id === id)?.book;
+  }
 
   async listBooks(): Promise<LibraryBook[]> {
     return this.books.map((row) => ({
@@ -68,7 +72,7 @@ function seed(
     title,
     ...(creator !== undefined ? { creator } : {}),
   });
-  const row: LibraryBook = { book };
+  const row: LibraryBook & { book: StoredBook } = { book };
   if (progress) {
     row.progress = {
       bookId: book.id,

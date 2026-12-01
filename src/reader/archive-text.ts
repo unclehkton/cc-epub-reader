@@ -9,7 +9,7 @@ import type { AdaptedBook } from "./epub-adapter";
 
 export interface ArchiveZipEntry {
   name?: string;
-  async?: (type: string) => Promise<unknown>;
+  async?: (type: "uint8array") => Promise<unknown>;
   uncompressedSize?: number;
   _data?: { uncompressedSize?: number };
   internalStream?: (type: string) => ArchiveEntryStream;
@@ -142,6 +142,16 @@ export async function readArchiveTextBounded(
   const entry = findEntry(zip, candidates);
   if (!entry) return null;
 
+  return readArchiveEntryText(entry, options);
+}
+
+/** Read an already resolved ZIP entry without inflating past the byte limit. */
+export async function readArchiveEntryText(
+  entry: ArchiveZipEntry,
+  options: ReadArchiveTextOptions,
+): Promise<string | null> {
+  const { maxBytes, timeoutMs, signal } = options;
+  if (maxBytes <= 0 || signal?.aborted) return null;
   const declared = declaredUncompressedSize(entry);
   if (typeof declared === "number" && declared > maxBytes) {
     return null;
@@ -153,11 +163,7 @@ export async function readArchiveTextBounded(
   }
 
   try {
-    const bytes = await streamEntryBounded(entry, {
-      maxBytes,
-      timeoutMs: options.timeoutMs,
-      signal: options.signal,
-    });
+    const bytes = await streamEntryBounded(entry, { maxBytes, timeoutMs, signal });
     if (!bytes) return null;
     return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
   } catch {

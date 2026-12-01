@@ -1,9 +1,13 @@
 import { useEffect, useId, useRef, useState } from "preact/hooks";
-import type { LibraryBook } from "../domain/types";
+import type { LibraryBook, UiLanguage } from "../domain/types";
+import { t } from "../ui/strings";
 
 export interface BookRowProps {
   entry: LibraryBook;
+  uiLanguage: UiLanguage;
+  exporting: boolean;
   onOpen: () => void;
+  onExport: () => void;
   onRequestDelete: (overflowButton: HTMLButtonElement) => void;
 }
 
@@ -28,7 +32,14 @@ function progressLabel(entry: LibraryBook): string {
   return `${rounded}%`;
 }
 
-export function BookRow({ entry, onOpen, onRequestDelete }: BookRowProps) {
+export function BookRow({
+  entry,
+  uiLanguage,
+  exporting,
+  onOpen,
+  onExport,
+  onRequestDelete,
+}: BookRowProps) {
   const { book } = entry;
   const menuId = useId();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -110,6 +121,19 @@ export function BookRow({ entry, onOpen, onRequestDelete }: BookRowProps) {
             class="book-overflow-menu"
             role="menu"
           >
+            <button
+              type="button"
+              class="book-export-action touch-target"
+              role="menuitem"
+              disabled={exporting}
+              onClick={() => {
+                setMenuOpen(false);
+                overflowRef.current?.focus();
+                onExport();
+              }}
+            >
+              {t(uiLanguage, "exportMarkdown")}
+            </button>
             <button
               type="button"
               class="touch-target"

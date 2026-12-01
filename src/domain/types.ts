@@ -9,7 +9,7 @@ export interface BookMeta {
   lastOpenedAt?: number;
 }
 
-/** Full book with payload, loaded only when opening a reader session. */
+/** Full book with payload, loaded when reading or exporting a book. */
 export interface StoredBook extends BookMeta {
   epub: Blob;
   /**
@@ -17,6 +17,10 @@ export interface StoredBook extends BookMeta {
    * Pass this to ReaderSession.open to avoid Blob→ArrayBuffer doubling.
    */
   epubBytes?: ArrayBuffer;
+}
+
+export interface BookReadOptions {
+  markOpened?: boolean;
 }
 
 export interface StoredProgress {

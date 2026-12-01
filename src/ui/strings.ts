@@ -10,6 +10,10 @@ export type UiStringKey =
   | "libraryTitle"
   | "libraryPrivacy"
   | "importEpub"
+  | "exportMarkdown"
+  | "exportingMarkdown"
+  | "exportMarkdownEmpty"
+  | "exportMarkdownError"
   | "loading"
   | "settings"
   | "toc"
@@ -51,6 +55,10 @@ const HANT: Record<UiStringKey, string> = {
   libraryTitle: "你的書庫",
   libraryPrivacy: "書籍只會儲存在此裝置",
   importEpub: "匯入 EPUB",
+  exportMarkdown: "匯出 Markdown",
+  exportingMarkdown: "正在匯出 Markdown…",
+  exportMarkdownEmpty: "此 EPUB 沒有可匯出的文字。",
+  exportMarkdownError: "無法匯出此 EPUB 的 Markdown 檔案。",
   loading: "載入中…",
   settings: "設定",
   toc: "目錄",
@@ -96,6 +104,10 @@ const HANS: Record<UiStringKey, string> = {
   libraryTitle: "你的书库",
   libraryPrivacy: "书籍只会保存在此装置",
   importEpub: "导入 EPUB",
+  exportMarkdown: "导出 Markdown",
+  exportingMarkdown: "正在导出 Markdown…",
+  exportMarkdownEmpty: "此 EPUB 没有可导出的文字。",
+  exportMarkdownError: "无法导出此 EPUB 的 Markdown 文件。",
   loading: "加载中…",
   settings: "设置",
   toc: "目录",

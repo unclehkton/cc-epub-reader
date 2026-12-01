@@ -1,5 +1,6 @@
 import type {
   BookMeta,
+  BookReadOptions,
   LibraryBook,
   ShareInboxEntry,
   StoredBook,
@@ -332,7 +333,10 @@ export class BookRepository {
     });
   }
 
-  async getBook(id: string): Promise<StoredBook | undefined> {
+  async getBook(
+    id: string,
+    { markOpened = true }: BookReadOptions = {},
+  ): Promise<StoredBook | undefined> {
     return this.withDb(async (db) => {
       const readTx = db.transaction(["bookMeta", "bookPayload"], "readonly");
       const readDone = transactionDone(readTx);
@@ -358,18 +362,19 @@ export class BookRepository {
       const epubBytes =
         rawEpub instanceof ArrayBuffer ? rawEpub : undefined;
 
-      // Best-effort lastOpenedAt — never fail open because the stamp write failed
-      // (quota / private mode). Payload is already readable.
-      meta.lastOpenedAt = Date.now();
-      try {
-        const writeTx = db.transaction("bookMeta", "readwrite");
-        const writeDone = transactionDone(writeTx);
-        const put = requestToPromise(
-          writeTx.objectStore("bookMeta").put(toPersistedMeta(meta)),
-        );
-        await Promise.all([put, writeDone]);
-      } catch {
-        // ignore stamp failure
+      if (markOpened) {
+        // Record the open on a best-effort basis. The payload is already readable.
+        meta.lastOpenedAt = Date.now();
+        try {
+          const writeTx = db.transaction("bookMeta", "readwrite");
+          const writeDone = transactionDone(writeTx);
+          const put = requestToPromise(
+            writeTx.objectStore("bookMeta").put(toPersistedMeta(meta)),
+          );
+          await Promise.all([put, writeDone]);
+        } catch {
+          // ignore stamp failure
+        }
       }
 
       return epubBytes

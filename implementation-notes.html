@@ -10,6 +10,24 @@
   <h1>Books implementation notes</h1>
   <p><strong>Convention:</strong> Read before meaningful changes. Only <a href="docs/code-review-CURRENT.md">docs/code-review-CURRENT.md</a> holds the current blocker table. The dated review log is history, not current status.</p>
 
+  <section id="epub-markdown-export">
+    <h2>2026-12-02 EPUB Markdown export</h2>
+    <h3>What Changed 主要變更</h3>
+    <p>Choose <strong>匯出 Markdown</strong> from a book’s <strong>⋯</strong> menu. The browser downloads one UTF-8 <code>.md</code> file with the EPUB’s original filename stem.</p>
+    <p>The production build, bundle budget, service worker stamp, and focused tests passed. Playwright verified the offline download and the existing import and delete flow in desktop and emulated mobile Chromium and WebKit.</p>
+    <h3>Why It Changed 為何變更</h3>
+    <p>Readers can use the full book text in a Markdown editor.</p>
+    <h3>Important Decisions Or Tradeoffs 重要決定與取捨</h3>
+    <p>The export reads the stored book on the device and follows the order in the EPUB package. It keeps original characters, headings, paragraphs, lists, and link labels. It omits images, link destinations, and styling. A book with only images has no text to export.</p>
+    <p>Export reads the book without marking it as opened. The library bundle includes the converter so the first export can run offline. WebKit failed to load the separate converter module during an offline export.</p>
+    <h3>Links To Related Commits, PRs, Issues, Or ADRs</h3>
+    <p>Base revision <a href="https://github.com/unclehkton/cc-epub-reader/commit/d6332beaafbb5a2a2c2436d19c1f90ea9b83d841"><code>d6332be</code></a>. See the <a href="src/library/epub-markdown.ts">converter</a>, <a href="tests/e2e/library.spec.ts">offline download check</a>, and <a href="https://www.w3.org/TR/epub-33/#sec-spine-elem">EPUB spine specification</a>.</p>
+    <h3>Follow-up Tasks 後續事項</h3>
+    <p>Check the native download sheet on a physical iPhone during the next release check.</p>
+    <h3>Working Convention 協作慣例</h3>
+    <p>Read this file at the start of a new chat. After meaningful behavior changes, update the notes with the related commit and fresh verification. Record larger architecture decisions in <code>docs/adr/</code> and link them here.</p>
+  </section>
+
   <h2>Current status</h2>
   <p><strong>Done (2026-11-10):</strong> Nested Kindle/z-library EPUBs can reveal packaged images. Parent overlays cover HTML <code>img</code> and SVG <code>image</code> plates via <code>--gate-w</code>/<code>--gate-h</code>, clamped to the stage. Sub-44px slivers hide the parent gate (in-frame fallback). Compact gates use the short label <code>圖片</code> with overflow clipped. A load failure keeps <code>失敗，重試</code> (compact <code>重試</code>) across the 1s reposition tick via <code>data-gate-state=error</code>. SVG reveal sets <code>href</code>/<code>xlink:href</code>. Basename fallback only when unique. The deployed Pages CSP allows <code>connect-src blob:</code>, so the archive size check can fetch the object URL it just created.</p>
   <p><strong>Next:</strong> Physical iPhone Safari dogfood. Unrevealed HTML images without width/height still reserve a 48px box. Do not commit user-supplied EPUBs.</p>

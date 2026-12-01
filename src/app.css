@@ -271,6 +271,20 @@ button.epub-parent-image-gate--compact {
   background: #f8e8e5;
 }
 
+.book-overflow-menu .book-export-action {
+  color: var(--jade-deep);
+  white-space: nowrap;
+}
+
+.book-overflow-menu .book-export-action:is(:hover, :focus-visible) {
+  background: var(--rice);
+}
+
+.book-overflow-menu .book-export-action:disabled {
+  cursor: progress;
+  opacity: 0.65;
+}
+
 .delete-dialog-backdrop {
   position: fixed;
   inset: 0;
